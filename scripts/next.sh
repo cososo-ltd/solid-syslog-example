@@ -11,7 +11,9 @@
 #
 # Every stage's cost is counted from the Baseline's measurements/Baseline.csv, so
 # where the Baseline changes in anything but the pin, scripts/capture.sh runs it
-# and the file is written again in the same commit.
+# and the file is written again in the same commit. The mbedTLS pool's peak, and
+# its free figure with it, differs from one run of a build to the next, so a
+# capture is not said to have moved either.
 #
 # STAGES_FROM=<commit> takes the stages from that commit in place of either
 # branch. PIN_LABEL=<name> writes the Baseline's pin line as a release's,
@@ -20,7 +22,8 @@
 # Moves no ref and pushes nothing. Prints
 #   source=<the ref the stages came from>
 #   was=<its tip>
-#   baseline=<each figure a capture moved, as "<key> <was> -> <now>">
+#   baseline=<each figure a capture moved other than the mbedTLS pool's, as
+#            "<key> <was> -> <now>">
 # and then, on success, tip=<the rebased tip>, which the caller decides what to
 # do with. Where a stage does not apply it prints conflict=<NN-slug> and
 # commit=<the stage commit> instead, and exits 2. Where the Baseline did not run
@@ -32,6 +35,7 @@ IMAGE="${2:?usage: scripts/next.sh <library-sha> <image>}"
 TOOLS="$(cd "$(dirname "$0")" && pwd)"
 STAGES=measurements/stages.tsv
 BASELINE=measurements/Baseline.csv
+UNREPEATED='^mbedtls_(peak|free)$'
 CROSS='ghcr\.io/cososo-ltd/cpputest-freertos-cross'
 PIN_LINE='solid-syslog.pin names the SolidSyslog commit the stages build against:'
 
@@ -104,8 +108,8 @@ if [ -n "$(git -C "$base" diff --cached --name-only | grep -Fxv solid-syslog.pin
         note "the Baseline did not run"
         exit 3
     fi
-    moved="$(git show "$root:$BASELINE" | awk -F, '
-        /^#/ || NF != 2 { next }
+    moved="$(git show "$root:$BASELINE" | awk -F, -v unrepeated="$UNREPEATED" '
+        /^#/ || NF != 2 || $1 ~ unrepeated { next }
         FNR == NR       { was[$1] = $2; next }
         $2 != was[$1]   { printf "%s%s %s -> %s", (n++ ? ", " : ""), $1, was[$1], $2 }
     ' - "$base/$BASELINE")"

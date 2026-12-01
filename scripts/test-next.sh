@@ -11,10 +11,13 @@ trap 'rm -rf "$SCRATCH"' EXIT
 export GIT_AUTHOR_NAME=Test GIT_AUTHOR_EMAIL=test@example.invalid
 export GIT_COMMITTER_NAME=Test GIT_COMMITTER_EMAIL=test@example.invalid
 # capture.sh needs Docker; here it counts its calls and freezes other figures.
+# PEAK is the mbedTLS pool's peak, the figure a real capture does not repeat.
 cat > "$SCRATCH/capture.sh" <<'CAPTURE'
 #!/usr/bin/env bash
 echo run >> "$CAPTURED"
-printf '# Baseline figures\nflash_text,140\nstatic_bss,50\n' > "$1/measurements/Baseline.csv"
+peak="${PEAK:-20988}"
+printf '# Baseline figures\nflash_text,140\nstatic_bss,50\nmbedtls_peak,%d\nmbedtls_free,%d\n' \
+    "$peak" "$((32768 - peak))" > "$1/measurements/Baseline.csv"
 CAPTURE
 printf '#!/usr/bin/env bash\nexit 1\n' > "$SCRATCH/no-capture.sh"
 export CAPTURE="$SCRATCH/capture.sh" CAPTURED="$SCRATCH/captured"
@@ -48,7 +51,7 @@ echo "$OLD_SHA" > solid-syslog.pin
 printf 'x-cross-image: &cross-image %s\nservices:\n  run:\n    image: *cross-image\n' "$OLD_IMAGE" > docker/docker-compose.yml
 printf 'services:\n  dev:\n    image: %s\n' "$OLD_IMAGE" > .devcontainer/docker-compose.yml
 printf '# slug\tname\tgives\nBaseline\tBaseline\ta device\n' > measurements/stages.tsv
-printf '# Baseline figures\nflash_text,100\nstatic_bss,50\n' > measurements/Baseline.csv
+printf '# Baseline figures\nflash_text,100\nstatic_bss,50\nmbedtls_peak,20996\nmbedtls_free,11772\n' > measurements/Baseline.csv
 echo "int main(void) { return 0; }" > app/main.c
 git add -A
 git commit -q -m "Baseline: a working product
@@ -143,6 +146,9 @@ check "capture: reports no tip"                test -z "$(value tip)"
 check "capture: leaves no worktree behind"     test "$(git worktree list | wc -l)" -eq 1
 run_next "$NEW_SHA" "$OLD_IMAGE"
 check "capture: the same figures name none"    test $? -eq 0 -a -z "$(value baseline)"
+PEAK=20996 run_next "$NEW_SHA" "$OLD_IMAGE"
+check "capture: the mbedTLS pool alone names none" test $? -eq 0 -a -z "$(value baseline)"
+check "capture: the pool's figures are still written" grep -Fxq "mbedtls_peak,20996" <(git show "$(root_of "$(value tip)"):measurements/Baseline.csv")
 
 # ---- arguments ----------------------------------------------------------------
 run_next 2222222 "$NEW_IMAGE"
