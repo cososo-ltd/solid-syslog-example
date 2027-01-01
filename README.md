@@ -17,6 +17,7 @@ This branch holds only this page. The integrations are on the release branches.
 | [`release/0.4.0`](https://github.com/cososo-ltd/solid-syslog-example/tree/release/0.4.0) | 0.4.0 | `f681bb4` (`v0.4.0`) |
 | [`release/0.5.0`](https://github.com/cososo-ltd/solid-syslog-example/tree/release/0.5.0) | 0.5.0 | `ba91afc` (`v0.5.0`) |
 | [`release/0.6.0`](https://github.com/cososo-ltd/solid-syslog-example/tree/release/0.6.0) | 0.6.0 | `9d2b23c` (`v0.6.0`) |
+| [`release/0.7.0`](https://github.com/cososo-ltd/solid-syslog-example/tree/release/0.7.0) | 0.7.0 | `48b0c08` (`v0.7.0`) |
 
 `release/0.1.0` pins `a8d3979`, seven commits before `v0.1.0`. Those seven change
 documentation, CI and release metadata, plus one library source file: the FatFs adapter
